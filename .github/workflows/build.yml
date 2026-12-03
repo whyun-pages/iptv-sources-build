@@ -65,6 +65,7 @@ jobs:
           pnpm m3u 2>&1 | tee ../build.log
           pnpm static
       - name: Validate before publishing
+        shell: bash
         run: node scripts/validate-output.mjs source/m3u | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
