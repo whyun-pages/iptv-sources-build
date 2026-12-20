@@ -16,16 +16,18 @@ function fixture(t) {
   put('txt/merged.txt', 'Test,https://example.com/live');
   put('index.html', '<html></html>');
   const xml = '<tv><programme start="20261118180000 +0800"></programme></tv>';
-  for (const file of ['51zmt', '51zmt_cc', '51zmt_df']) put(`epg/${file}.xml`, xml);
+  put('epg/51zmt.xml', xml);
   put('epg/epg_pw.xml.gz', gzipSync(xml));
   put('txt/test.txt', 'Test,https://example.com/live');
   put('tvbox/tvbox.json', JSON.stringify({ lives: [{ name: 'Test', type: 0, url: 'https://example.com/txt/test.txt' }] }));
   return { root, put };
 }
-test('accepts complete fresh output', t => { const {root} = fixture(t); assert.match(validateOutput(root, now), /Validated/); });
+test('accepts fresh output without retired 51zmt subfeeds', t => { const {root} = fixture(t); assert.match(validateOutput(root, now), /Validated/); });
 test('rejects stale metadata', t => { const {root, put} = fixture(t); put('channels.json', JSON.stringify({updated_at: now - 86400e3})); assert.throws(() => validateOutput(root, now), /stale/); });
 test('rejects swallowed EPG failure', t => { const {root} = fixture(t); rmSync(join(root, 'epg/51zmt.xml')); assert.throws(() => validateOutput(root, now)); });
 test('rejects stale EPG', t => { const {root, put} = fixture(t); put('epg/51zmt.xml', '<tv><programme start="20261117180000 +0800"/></tv>'); assert.throws(() => validateOutput(root, now), /current China date/); });
+test('rejects missing EPG.PW', t => { const {root} = fixture(t); rmSync(join(root, 'epg/epg_pw.xml.gz')); assert.throws(() => validateOutput(root, now), /epg_pw/); });
+test('rejects stale EPG.PW', t => { const {root, put} = fixture(t); put('epg/epg_pw.xml.gz', gzipSync('<tv><programme start="20261117180000 +0800"/></tv>')); assert.throws(() => validateOutput(root, now), /current China date: epg\/epg_pw/); });
 test('rejects empty playlists', t => { const {root, put} = fixture(t); put('test.m3u', '#EXTM3U'); assert.throws(() => validateOutput(root, now), /playlist/); });
 test('rejects malformed JSON', t => { const {root, put} = fixture(t); put('sources/sources.json', '{bad'); assert.throws(() => validateOutput(root, now)); });
 test('rejects worker code', t => { const {root, put} = fixture(t); put('_worker.js', 'export default {}'); assert.throws(() => validateOutput(root, now), /server-side/); });
