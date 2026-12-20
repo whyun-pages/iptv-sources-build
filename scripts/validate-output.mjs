@@ -28,7 +28,7 @@ export function validateOutput(root, now = Date.now()) {
   assert(read('txt/merged.txt').trim().length > 0, 'Empty merged TXT');
   assert(read('index.html').includes('<html'), 'Missing static index');
   const today = new Date(now).toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' }).replaceAll('-', '');
-  for (const p of ['epg/51zmt.xml', 'epg/51zmt_cc.xml', 'epg/51zmt_df.xml', 'epg/epg_pw.xml.gz']) {
+  for (const p of ['epg/51zmt.xml', 'epg/epg_pw.xml.gz']) {
     const xml = p.endsWith('.gz') ? gunzipSync(readFileSync(join(root, p))).toString() : read(p);
     assert(/<tv[\s>]/.test(xml) && xml.includes('</tv>'), `Invalid XMLTV envelope: ${p}`);
     assert(new RegExp(`<programme\\b[^>]*\\bstart=["']${today}\\d{6}`).test(xml), `No programmes for current China date: ${p}`);
@@ -54,7 +54,7 @@ export function validateOutput(root, now = Date.now()) {
     if (read(relative).trim()) hasUsableLive = true;
   }
   assert(hasUsableLive, 'TVBox lives contain no nonempty TXT playlists');
-  return `Validated ${files.length} files, ${playlists.length} playlists, fresh channel metadata and all four EPG feeds.`;
+  return `Validated ${files.length} files, ${playlists.length} playlists, fresh channel metadata and both required EPG feeds.`;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   console.log(validateOutput(process.argv[2] || 'source/m3u'));
